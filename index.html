@@ -871,6 +871,20 @@ async function exportMP4(){
   var sc = Math.min(1, maxDim / Math.max(w, h));
   w = Math.max(2, Math.floor(w * sc)); h = Math.max(2, Math.floor(h * sc));
   if (w % 2) w++; if (h % 2) h++;
+  // 大きいサイズは高レベルの H.264 から試し、対応がなければ縮小して再試行する
+  var codecCandidates = ['avc1.640034', 'avc1.640033', 'avc1.4d002a', 'avc1.42001f'];
+  var supportedCodec = null;
+  for (var attempt = 0; attempt < 6 && !supportedCodec; attempt++) {
+    var trialBitrate = Math.min(100000000, Math.round(w * h * b.fps * 0.7));
+    for (const codec of codecCandidates) {
+      const support = await VideoEncoder.isConfigSupported({ codec, width: w, height: h, bitrate: trialBitrate, framerate: b.fps, avc: { format: 'avc' } });
+      if (support.supported) { supportedCodec = codec; break; }
+    }
+    if (!supportedCodec) {
+      w = Math.max(2, Math.floor(w * 0.75)); h = Math.max(2, Math.floor(h * 0.75));
+      if (w % 2) w++; if (h % 2) h++;
+    }
+  }
   var st = document.getElementById('export_status');
   btn.disabled = true;
   st.textContent = '準備中（' + w + 'x' + h + '，' + b.duration.toFixed(1) + 's @ ' + b.fps + 'fps、背景 ' + bgHex() + '）...';
@@ -953,7 +967,7 @@ async function exportMP4(){
 
   try {
     var config;
-    for (const codec of ['avc1.4d002a', 'avc1.42001f']) {
+    for (const codec of (supportedCodec ? [supportedCodec] : codecCandidates)) {
       const candidate = { codec, width: w, height: h, bitrate, framerate: b.fps, avc: { format: 'avc' } };
       const support = await VideoEncoder.isConfigSupported(candidate);
       if (support.supported) { config = candidate; break; }

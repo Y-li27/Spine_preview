@@ -2,180 +2,105 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>CGSS Spine AnimetionPreview</title>
-<style>
-  :root {
-    --bg: #12110f;
-    --panel: #1c1916;
-    --ink: #f3efe6;
-    --muted: #b7ad9f;
-    --line: #3c342c;
-    --gold: #e4b15a;
-    --stage: #222222;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
-    background:
-      radial-gradient(900px 420px at 50% -10%, rgba(228,177,90,.16), transparent 60%),
-      var(--bg);
-    color: var(--ink);
-  }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 18px 56px; }
-  header h1 {
-    margin: 0;
-    font-family: "Iowan Old Style", "Yu Mincho", "Hiragino Mincho ProN", serif;
-    font-weight: 500;
-    font-size: 28px;
-    letter-spacing: .04em;
-  }
-  header p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
-  details {
-    margin: 18px 0;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: rgba(255,255,255,.02);
-  }
-  summary { cursor: pointer; padding: 12px 14px; color: var(--gold); }
-  details .help { padding: 0 14px 14px; color: var(--muted); font-size: 13px; line-height: 1.7; }
-  .panel {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 14px;
-  }
-  .file { display: flex; gap: 12px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
-  .file-lbl { width: 210px; color: var(--muted); font-size: 13px; }
-  input[type="file"] { color: var(--muted); max-width: 100%; }
-  #anim_rows .anim-line { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
-  #anim_rows .anim-line label {
-    flex: 1; min-width: 0; margin: 0; overflow: hidden;
-    text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px;
-  }
-  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
-  button, select {
-    background: #2a241c;
-    color: var(--ink);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 8px 14px;
-    font: inherit;
-  }
-  button { cursor: pointer; }
-  button:hover, select:hover { border-color: var(--gold); }
-  #msg { color: #ffb067; white-space: pre-wrap; min-height: 1.2em; margin: 12px 2px; font-size: 13px; }
-  #fps, #export_status { color: #b7d7a8; font-size: 13px; }
-  #stage {
-    position: relative;
-    margin-top: 8px;
-    border-radius: 18px;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    background: var(--stage);
-    box-shadow: 0 24px 60px rgba(0,0,0,.35);
-  }
-  #cv {
-    display: block;
-    width: 100%;
-    height: auto;
-    margin: 0;
-    border: 0;
-    background: transparent;
-    cursor: zoom-in;
-  }
-  .fs-hint {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    pointer-events: none;
-    font-size: 12px;
-    color: rgba(255,255,255,.82);
-    background: rgba(0,0,0,.4);
-    border-radius: 999px;
-    padding: 6px 10px;
-  }
-  #stage:fullscreen, #stage:-webkit-full-screen {
-    width: 100%;
-    height: 100%;
-    border: 0;
-    border-radius: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  #stage:fullscreen #cv, #stage:-webkit-full-screen #cv {
-    width: min(100vw, 100vh);
-    height: min(100vw, 100vh);
-    cursor: zoom-out;
-  }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CGSS Spineアニメプレビュー</title>
+<link rel="stylesheet" href="library.css">
 </head>
 <body>
-<div class="wrap">
-<header>
+<main class="workspace" id="workspace">
+<aside id="library" class="library" hidden aria-labelledby="library_title">
+  <div class="library-header">
+    <h2 id="library_title">リソースライブラリ</h2>
+    <button id="library_refresh" type="button" title="ダウンロードディレクトリを再スキャン" aria-label="ダウンロードディレクトリを再スキャン">↻</button>
+  </div>
+  <div class="library-fields">
+    <label class="sr-only" for="library_search">リソースを検索</label>
+    <input type="search" id="library_search" placeholder="名前、ディレクトリ、モーションパックを検索" autocomplete="off">
+    <label class="sr-only" for="library_category">リソース分類</label>
+    <select id="library_category"><option value="">すべての分類</option></select>
+  </div>
+  <p class="library-status" id="library_status" role="status"></p>
+  <ul id="library_list" class="library-list" aria-label="Spine リソース"></ul>
+</aside>
+<section class="preview" aria-label="アニメプレビュー">
+<header class="page-header">
   <h1>Spine プレビュー</h1>
   <p>CGSS の Spine をブラウザで再生する。</p>
 </header>
-<details>
+<details class="help-box">
   <summary>読み込み方</summary>
   <div class="help">
-    <b>カード</b>：骨格は bg / chara / eff1 / eff2 / fg の5つ（.skel、.skel.asset、タイトルは .skel.bytes）。ページ側で JSON に変換します。<br>
-    Atlas は SP3S{ID}_tex.atlas、または SP3T{ID}_tex.atlas.txt。テクスチャは tex.png と tex_A8.png。A8 は自動で合成します。<br>
-    Android では「写真」から選ぶと 758.png のように名前が変わります。「ファイル」から選んでください。名前が違っても、選んだ画像は使います。<br><br>
-    <b>キャラ単体</b>：骨格は SPSprachen_s.json または _N.json（旧カードは N、新しいカードは s）。Atlas は SPC{ID}.atlas、テクスチャは SPC{ID}.png。A8 は不要です。左右が逆なら「左右反転」を切り替えてください。<br><br>
-    レイヤー順は bg → eff2 → chara → eff1 → fg。キャンバスをタップ、クリックすると全画面になります。
+    <b>カード</b>：スケルトンは bg / chara / eff1 / eff2 / fg の5つ（.skel、.skel.asset、タイトルは .skel.bytes）。ページ側で JSON に変換します。<br>
+    アトラスは SP3S{ID}_tex.atlas、または SP3T{ID}_tex.atlas.txt。テクスチャは tex.png と tex_A8.png。A8 は自動で合成します。<br>
+    Android では「写真」から選ぶと 758.png のように名前が変わります。「ファイル」から選んでください。<br><br>
+    <b>キャラ単体</b>：スケルトンは SPSprachen_s.json または _N.json（旧カードは N、新しいカードは s）。アトラスは SPC{ID}.atlas、テクスチャは SPC{ID}.png。A8 は不要です。左右が逆なら「左右反転」を切り替えてください。<br><br>
+    レイヤー順は bg → eff2 → chara → eff1 → fg。キャンバスをタップ、クリックすると全画面になります。<br>
+    背景色と解像度はプレビューと MP4 エクスポートに反映されます。GIF は透明背景でエクスポートされます。
   </div>
 </details>
-
-<div class="panel">
-<div class="file">
-  <label class="file-lbl">骨格 .skel / .asset / .json</label>
-  <input type="file" id="f_skel" accept=".skel,.skel.asset,.skel.bytes,.bytes,.json,.asset" multiple>
+<div id="library_navigation" class="library-navigation" hidden>
+  <div class="current-resource">
+    <h2 id="library_current">アニメプレビュー</h2>
+    <div id="library_folder"></div>
+  </div>
+  <div class="library-switcher">
+    <button id="library_previous" type="button" title="前のリソース" aria-label="前のリソース">←</button>
+    <span id="library_position" aria-live="polite"></span>
+    <button id="library_next" type="button" title="次のリソース" aria-label="次のリソース">→</button>
+  </div>
 </div>
-<div class="file">
-  <label class="file-lbl">Atlas .atlas</label>
-  <input type="file" id="f_atlas" accept=".atlas,.atlas.txt,.txt,.atlas.asset,.asset">
+<details id="skin_swap" hidden>
+<summary>キャラ変更</summary>
+<p class="skin-hint">同じキャラのアトラスと PNG テクスチャをすべて差し替えると、現在のモーションを適用できます。N / S 両方のスケルトンがある場合、ページ側でそれぞれ互換性を検査します。</p>
+<div class="row skin-controls">
+  <label>アトラス <input id="skin_atlas" type="file" accept=".atlas,.atlas.txt,.txt,.atlas.asset,.asset"></label>
+  <label>テクスチャ <input id="skin_png" type="file" accept=".png,application/octet-stream" multiple></label>
+  <button type="button" id="skin_apply">キャラを適用</button>
+  <label id="rig_choice" hidden>スケルトン <select id="rig_variant"></select></label>
 </div>
-<div class="file">
-  <label class="file-lbl">テクスチャ .png</label>
-  <input type="file" id="f_png" accept=".png,application/octet-stream" multiple>
-</div>
-<div class="row" id="anim_rows"></div>
-<div class="controls">
-  <button id="btn_play" type="button">再生</button>
-  <button id="btn_pause" type="button">一時停止</button>
-  <label>再生速度</label>
-  <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1">
-  <label>すべてのレイヤーを表示</label>
-  <input type="checkbox" id="chk_all" checked>
-  <label>左右反転（flip）</label>
-  <input type="checkbox" id="chk_flip" checked>
-  <label>背景色</label>
-  <input type="color" id="bg_color" value="#222222">
-  <label>解像度</label>
-  <select id="res_scale" title="プレビューと MP4 のピクセル数。テクスチャより大きくしても、それ以上はシャープになりません">
+<p id="skin_status" role="status"></p>
+</details>
+<details id="manual" open>
+<summary>手動インポート</summary>
+<div class="row"><label>スケルトン .skel/.asset/.json：</label><input type="file" id="f_skel" accept=".skel,.skel.asset,.skel.bytes,.bytes,.json,.asset" multiple></div>
+<div class="row"><label>アトラス .atlas：</label><input type="file" id="f_atlas" accept=".atlas,.atlas.txt,.txt,.atlas.asset,.asset"></div>
+<div class="row"><label>テクスチャ .png：</label><input type="file" id="f_png" accept=".png,application/octet-stream" multiple></div>
+</details>
+<div class="row playback">
+  <button id="btn_play">再生</button>
+  <button id="btn_pause">一時停止</button>
+  <label class="speed">再生速度 <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1"></label>
+  <label><input type="checkbox" id="chk_all" checked> すべてのレイヤーを表示</label>
+  <label><input type="checkbox" id="chk_flip" checked> 左右反転（flip）</label>
+  <label>背景色 <input type="color" id="bg_color" value="#222222"></label>
+  <label>解像度 <select id="res_scale" title="プレビューと MP4 のピクセル数。テクスチャより大きくしても、それ以上はシャープになりません">
     <option value="1">標準</option>
     <option value="2">2倍</option>
     <option value="3">3倍</option>
-  </select>
-  <label>書き出し</label>
-  <select id="export_fps">
+  </select></label>
+  <label>MP4 <select id="export_fps">
     <option value="30">30fps</option>
     <option value="60">60fps</option>
     <option value="120">120fps</option>
-  </select>
-  <button id="btn_export" type="button" title="今選んでいる背景色とフレームレートで MP4 を書き出します">MP4を書き出す</button>
-  <span id="export_status"></span>
+  </select></label>
+  <button id="btn_export" title="背景（bg）の範囲に合わせて MP4 をエクスポートます（最高ビットレート）">MP4をエクスポートする(beta)</button>
+  <label class="gif-size">GIF 高さ <select id="gif_height">
+    <option value="240">240 px</option>
+    <option value="480" selected>480 px</option>
+    <option value="720">720 px</option>
+  </select></label>
+  <button type="button" id="btn_export_gif" title="モーション全体のキャラ範囲に合わせて透明 GIF をエクスポートます">GIFをエクスポートする</button>
+  <span id="export_status" role="status"></span>
   <span id="fps"></span>
 </div>
-</div>
-<div id="msg"></div>
+<div class="row" id="anim_rows"></div>
+<div id="msg" role="status"></div>
 <div id="stage">
-  <canvas id="cv"></canvas>
-  <div class="fs-hint" id="fs_hint">タップ、クリックで全画面</div>
+<canvas id="cv"></canvas>
+<div class="fs-hint" id="fs_hint">タップ、クリックで全画面</div>
 </div>
-</div>
+</section>
+</main>
 
 <script src="spine-core.js"></script>
 <script src="spine-canvas.js"></script>
@@ -185,10 +110,22 @@
 <script>
 var skelList = [];       // [{name, skeleton, state, data, sel, check}]
 var atlasText = null;
-var pngMap = {};         // ベース名 -> Image
-var compositeMap = {};   // ベース名 -> 合成済みRGBAキャンバス
+var pngMap = {};         // basename -> Image
+var compositeMap = {};   // basename -> 合成済み RGBA の canvas
 var renderer = null, last = 0, playing = true;
 var fit = { scale: 1, tx: 0, ty: 0 };
+var SS = 2;              // スーパーサンプリング倍率：フレーム全体を2倍のオフスクリーンキャンバスに描いて縮小し、三角形の継ぎ目を消す
+try { var _m = /[?&]ss=(\d+)/.exec(location.search); if (_m) SS = parseInt(_m[1], 10) || 2; } catch(e){}
+var offCanvas = null, offRenderer = null;
+var glCanvas = null, glRenderer = null;
+var frameId = null, previewReady = false;
+var loadVersion = { skel: 0, atlas: 0, png: 0 };
+var loading = { skel: false, atlas: false, png: false };
+var loadErrors = { skel: '', atlas: '', png: '' };
+var catalogLoad = null;
+var rigVariants = [];
+var rigIndex = 0;
+var skinVersion = 0;
 var recolor = false;
 
 function bgHex(){
@@ -199,41 +136,6 @@ function bgRgb(){
   var h = bgHex().replace('#', '');
   if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
   return [parseInt(h.slice(0,2),16)/255, parseInt(h.slice(2,4),16)/255, parseInt(h.slice(4,6),16)/255];
-}
-function texKey(name){
-  return String(name || '').replace(/\\/g, '/').split('/').pop().normalize('NFC').trim();
-}
-function colorTexNames(){
-  return Object.keys(pngMap).filter(function(n){ return !/_A8(?:\.png)?$/i.test(texKey(n).replace(/\.png$/i, '')); });
-}
-function looksGray(img){
-  var w = Math.min(24, img.naturalWidth || img.width), h = Math.min(24, img.naturalHeight || img.height);
-  if (!w || !h) return false;
-  var c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  var cx = c.getContext('2d');
-  cx.drawImage(img, 0, 0, w, h);
-  var d = cx.getImageData(0, 0, w, h).data, color = 0, n = 0;
-  for (var i = 0; i < d.length; i += 16) {
-    if (Math.abs(d[i] - d[i + 1]) + Math.abs(d[i] - d[i + 2]) > 18) color++;
-    n++;
-  }
-  return n > 0 && color / n < 0.08;
-}
-function findTex(path){
-  var key = texKey(path);
-  var names = Object.keys(pngMap);
-  var i, low = key.toLowerCase();
-  for (i = 0; i < names.length; i++) if (texKey(names[i]).toLowerCase() === low) return names[i];
-  var shortName = low.indexOf('_') >= 0 ? low.slice(low.lastIndexOf('_') + 1) : '';
-  if (shortName && shortName !== low){
-    for (i = 0; i < names.length; i++) if (texKey(names[i]).toLowerCase() === shortName) return names[i];
-  }
-  for (i = 0; i < names.length; i++){
-    var n = texKey(names[i]).toLowerCase();
-    if (n.length > low.length && n.endsWith(low)) return names[i];
-  }
-  return null;
 }
 function resScale(){
   var el = document.getElementById('res_scale');
@@ -249,55 +151,228 @@ function applyBgStyle(){
   if (cv) cv.style.background = bgHex();
   if (stage) stage.style.background = bgHex();
 }
-var SS = 2;              // スーパーサンプリング倍率：フレーム全体を2倍のオフスクリーンキャンバスに描画してから縮小し、三角形の継ぎ目を軽減
-try { var _m = /[?&]ss=(\d+)/.exec(location.search); if (_m) SS = parseInt(_m[1], 10) || 2; } catch(e){}
-var offCanvas = null, offRenderer = null;
-var glCanvas = null, glRenderer = null;
-var expGL = null, expGLCanvas = null;
+
+function canSwapSkin(name){
+  return /^(car_commuChara|SPKCStaff|SPACSkelton|SPSprachen)/i.test(name);
+}
+
+function manualRigFamily(name){
+  var match = /^(car_commuChara)(Normal|Small)[._]|^(SPACSkelton|SPSprachen_)(N|S)[._]/i.exec(name);
+  if (!match) return null;
+  var variant = (match[2] || match[4]).toLowerCase();
+  return { family: (match[1] || match[3]).toLowerCase(), label: /^(n|normal)$/.test(variant) ? 'N' : 'S' };
+}
+
+function setRigVariants(variants, index){
+  ++skinVersion;
+  rigVariants = variants;
+  rigIndex = index;
+  document.getElementById('skin_swap').hidden = !variants.length &&
+    !(skelList.length === 1 && canSwapSkin(skelList[0].name));
+  document.getElementById('rig_choice').hidden = variants.length < 2;
+  var selector = document.getElementById('rig_variant');
+  selector.replaceChildren(...variants.map(function(variant){ return new Option(variant.label); }));
+  selector.selectedIndex = index;
+  document.getElementById('skin_status').textContent = '';
+  document.getElementById('skin_apply').disabled = false;
+  document.getElementById('skin_atlas').value = '';
+  document.getElementById('skin_png').value = '';
+}
 
 function msg(s){ document.getElementById('msg').textContent = s; }
+function fileStatus(s){
+  var error = loadErrors.skel || loadErrors.atlas || loadErrors.png;
+  msg(error || s);
+}
+function resetPreview(){
+  previewReady = false;
+  if (frameId !== null) cancelAnimationFrame(frameId);
+  frameId = null;
+  renderer = null;
+  if (glRenderer && glRenderer.dispose) glRenderer.dispose();
+  glRenderer = null; glCanvas = null;
+  offRenderer = null; offCanvas = null;
+  document.getElementById('anim_rows').innerHTML = '';
+  document.getElementById('fps').textContent = '';
+  var canvas = document.getElementById('cv'), ctx = canvas.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+function skeletonText(ab, name, allowMissingEvents){
+  var bytes = new Uint8Array(ab), obj;
+  if (!bytes.length) throw new Error('スケルトンファイルが空です：' + name);
+  if (bytes[0] === 0x1c) {
+    obj = CGSSSkelParser.parse(ab);
+  } else {
+    var text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(ab); }
+    catch(e){ throw new Error('スケルトンファイルを認識できません：' + name); }
+    try { obj = JSON.parse(text); }
+    catch(e){ throw new Error('ファイル "' + name + '" はスケルトン JSON でも CGSS バイナリスケルトンでもありません。'); }
+  }
+  if (!obj || !Array.isArray(obj.bones) || !obj.bones.length)
+    throw new Error('ファイル "' + name + '" にスケルトンデータがありません。');
+  // Preview rendering does not consume game-side events. Keep the visual timelines usable.
+  if (allowMissingEvents) Object.values(obj.animations || {}).forEach(function(animation){
+    if (!Array.isArray(animation.events)) return;
+    animation.events = animation.events.filter(function(event){
+      return event && event.name && Object.prototype.hasOwnProperty.call(obj.events || {}, event.name);
+    });
+    if (!animation.events.length) delete animation.events;
+  });
+  return JSON.stringify(obj);
+}
+function validatedAtlasText(ab, name){
+  var bytes = new Uint8Array(ab);
+  if (bytes.length && bytes[0] === 0x1c)
+    throw new Error('アトラス欄にバイナリスケルトンが選択されています "' + name + '"。スケルトンはスケルトン欄へ。アトラスは SPC{卡id}.atlas(.asset) または SP3S{カードid}_tex.atlas(.asset) を選択してください。');
+  var text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(ab); }
+  catch(e){ throw new Error('ファイル "' + name + '" はテキストアトラスではありません。'); }
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text) || /^\s*[\[{]/.test(text))
+    throw new Error('ファイル "' + name + '" は Spine アトラスではありません。.atlas または .atlas.asset を選択してください。');
+  try {
+    var atlas = new spine.TextureAtlas(text, function(){ return new spine.FakeTexture({ width: 1, height: 1 }); });
+    if (!atlas.pages.length || !atlas.regions.length) throw new Error('empty atlas');
+  } catch(e){ throw new Error('アトラス "' + name + '" の形式が無効か、内容が不完全です。'); }
+  return text;
+}
 
-// Spineキャラクター（SPSprachen）の骨格にflipを適用して左右反転を制御。
-// チェックあり = scaleX -1（デフォルト）、チェックなし = データ本来のscaleX 1。
+function readSkeleton(file, allowMissingEvents){
+  return file.arrayBuffer().then(function(ab){
+    return { name: file.name, text: skeletonText(ab, file.name, allowMissingEvents) };
+  });
+}
+
+function readPng(file){
+  return new Promise(function(resolve, reject){
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function(){ URL.revokeObjectURL(url); resolve({ name: file.name, image: img }); };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('テクスチャを読めません：' + file.name)); };
+    img.src = url;
+  });
+}
+
+function supersedeCatalogLoad(){
+  if (!catalogLoad) return;
+  catalogLoad.abort();
+  catalogLoad = null;
+  Object.keys(loading).forEach(function(key){ loading[key] = false; });
+}
+
+function assetFile(asset, signal){
+  return fetch(asset.url, { signal: signal }).then(function(response){
+    if (!response.ok) throw new Error('読めません ' + asset.name + '（HTTP ' + response.status + '）');
+    return response.blob();
+  }).then(function(blob){ return new File([blob], asset.name, { type: blob.type }); });
+}
+
+async function loadCatalogEntry(entry){
+  supersedeCatalogLoad();
+  var request = new AbortController();
+  catalogLoad = request;
+  resetPreview();
+  skelList = [];
+  setRigVariants([], 0);
+  atlasText = null;
+  pngMap = {};
+  compositeMap = {};
+  Object.keys(loadVersion).forEach(function(key){
+    ++loadVersion[key];
+    loadErrors[key] = '';
+    loading[key] = true;
+  });
+  ['f_skel', 'f_atlas', 'f_png'].forEach(function(id){ document.getElementById(id).value = ''; });
+  document.getElementById('chk_flip').checked = entry.kind === 'petit';
+  document.getElementById('chk_all').checked = true;
+  playing = true;
+  msg('読み込み中 ' + entry.title + '…');
+  var get = function(asset){ return assetFile(asset, request.signal); };
+  var skeletonsByUrl = new Map();
+  function getSkeleton(asset){
+    if (!skeletonsByUrl.has(asset.url))
+      skeletonsByUrl.set(asset.url, get(asset).then(function(file){ return readSkeleton(file, true); }));
+    return skeletonsByUrl.get(asset.url);
+  }
+  try {
+    var result = await Promise.all([
+      Promise.all(entry.skeletons.map(getSkeleton)),
+      entry.atlas ? get(entry.atlas).then(function(file){
+        return file.arrayBuffer().then(function(ab){ return validatedAtlasText(ab, file.name); });
+      }) : null,
+      Promise.all(entry.pngs.map(function(asset){ return get(asset).then(readPng); })),
+      Promise.all((entry.variants || []).map(async function(variant){
+        var loaded = await getSkeleton(variant.skeleton);
+        return { label: variant.label, url: variant.skeleton.url, skeleton: loaded };
+      }))
+    ]);
+    if (catalogLoad !== request) return;
+    skelList = result[0];
+    atlasText = result[1];
+    result[2].forEach(function(entry){ pngMap[entry.name] = entry.image; });
+    buildComposite();
+    var index = result[3].findIndex(function(variant){ return variant.url === entry.skeletons[0].url; });
+    setRigVariants(result[3], Math.max(0, index));
+    Object.keys(loading).forEach(function(key){ loading[key] = false; });
+    if (atlasText && rigVariants.length){
+      refreshRigCompatibility();
+    } else finishSkelLoad(skelList.length);
+    if (!atlasText && !document.getElementById('skin_swap').hidden){
+      document.getElementById('skin_swap').open = true;
+      msg('モーションスケルトンを読み込みました。キャラのアトラスとテクスチャの組を選択してください。');
+    }
+  } catch (err) {
+    if (catalogLoad !== request) return;
+    request.abort();
+    Object.keys(loading).forEach(function(key){ loading[key] = false; });
+    msg('読み込み失敗：' + err.message);
+  } finally {
+    if (catalogLoad === request) catalogLoad = null;
+  }
+}
+
+// SDキャラの flip ボーンが左右反転を制御し、スケルトン定義のスケールは保持する。
 function applyPetitFlip(s){
   if (s.flipBone === undefined) s.flipBone = s.skeleton.findBone('flip') || null;
-  if (s.flipBone) s.flipBone.scaleX = document.getElementById('chk_flip').checked ? -1 : 1;
+  if (s.flipBone){
+    var direction = document.getElementById('chk_flip').checked ? -1 : 1;
+    s.flipBone.scaleX = direction * Math.abs(s.flipBone.data.scaleX);
+  }
 }
 
 document.getElementById('f_skel').addEventListener('change', function(e){
+  supersedeCatalogLoad();
+  resetPreview();
   skelList = [];
+  setRigVariants([], 0);
+  loadErrors.skel = '';
   var files = Array.prototype.slice.call(e.target.files);
-  var pending = files.length;
-  files.forEach(function(f){
-    f.arrayBuffer().then(function(ab){
-      var head = new Uint8Array(ab, 0, 4);
-      var first = String.fromCharCode(head[0]);
-      var looksJson = first === '{' || first === ' ' || first === '\t' || first === '\r' || first === '\n' || first === 'S' || first === 's';
-      if (!looksJson) {
-// CGSSバイナリskel（0x1Cヘッダー）または.skel.asset：バイナリとして解析
-        var obj = CGSSSkelParser.parse(ab);
-        skelList.push({ name: f.name, text: JSON.stringify(obj) });
-        if (--pending === 0) { finishSkelLoad(files.length); }
-      } else {
-        var text = new TextDecoder('utf-8').decode(ab);
-        try {
-          var obj = JSON.parse(text);
-          if (!obj || !obj.bones) throw new Error('not skeleton json');
-        } catch (e1) {
-          msg('ファイル「' + f.name + '」は骨格ファイルではありません（JSONの解析に失敗しました）。\n' +
-'Spineキャラクターの場合は、骨格に SPSprachen_s.json、Atlasに SPC{id}.atlas（.asset）、\n' +
-'テクスチャに SPC{id}.png を選択してください。');
-          if (--pending === 0) { finishSkelLoad(files.length); }
-          return;
-        }
-        skelList.push({ name: f.name, text: text });
-        if (--pending === 0) { finishSkelLoad(files.length); }
-      }
-    }).catch(function(err){ msg('読取 ' + f.name + ' 失敗：' + err.message); });
+  var version = ++loadVersion.skel;
+  loading.skel = files.length > 0;
+  if (!files.length) { fileStatus('スケルトンが未選択です'); return; }
+  Promise.all(files.map(function(file){ return readSkeleton(file); })).then(function(list){
+    if (version !== loadVersion.skel) return;
+    loading.skel = false;
+    skelList = list;
+    var rigs = list.map(function(skeleton){ return { match: manualRigFamily(skeleton.name), skeleton: skeleton }; });
+    if (rigs.length === 2 && rigs.every(function(rig){ return rig.match; }) &&
+        rigs[0].match.family === rigs[1].match.family && rigs[0].match.label !== rigs[1].match.label){
+      skelList = [list[0]];
+      setRigVariants(rigs.map(function(rig){ return { label: rig.match.label, skeleton: rig.skeleton }; }), 0);
+      refreshRigCompatibility();
+      return;
+    }
+    setRigVariants([], 0);
+    finishSkelLoad(list.length);
+  }).catch(function(err){
+    if (version !== loadVersion.skel) return;
+    loading.skel = false;
+    loadErrors.skel = 'スケルトンの読み込み失敗：' + err.message;
+    fileStatus('');
   });
 });
 function finishSkelLoad(n){
-    //図層の優先順位でソート：bg → eff2 → chara → eff1 → fg（その他は最後に、名前順）
+  // レイヤー優先度で並べ替え：bg -> eff2 -> chara -> eff1 -> fg（その他は最後、名前順）
   function priority(name){
     var s = name.toLowerCase();
     if (s.indexOf('bg') >= 0) return 0;
@@ -319,90 +394,253 @@ function finishSkelLoad(n){
       for (var i = 0; i < sk.bones.length; i++)
         if (sk.bones[i].name === 'shadow'){ shadow = sk.bones[i]; break; }
       var isN = shadow && typeof shadow.scaleX === 'number' && Math.abs(shadow.scaleX) < 1;
-      hint = isN ? '（N 本のボーンを検出：古いカード用）' : 's 本のボーンを検出：新しいカード用';
+      hint = isN ? '（N スケルトンを検出：旧カード用）' : '（s スケルトンを検出：新カード用）';
     }
   } catch(e){}
-  msg('選択済みのボーン' + n + '個（レイヤー順にソート済み）' + hint);
-  tryInit();
+  fileStatus('スケルトンを選択済み ' + n + ' 個（レイヤー順に並べ替え済み）' + hint);
+  refreshRigCompatibility();
 }
 document.getElementById('f_atlas').addEventListener('change', function(e){
+  supersedeCatalogLoad();
+  resetPreview();
+  atlasText = null;
+  loadErrors.atlas = '';
+  var version = ++loadVersion.atlas;
   var f = e.target.files[0];
-  if (!f) return;
-  f.text().then(function(t){ atlasText = t; msg('選択済みatlas：' + f.name); tryInit(); });
+  loading.atlas = !!f;
+  if (!f) { fileStatus('アトラスが未選択です'); return; }
+  f.arrayBuffer().then(function(ab){
+    if (version !== loadVersion.atlas) return;
+    atlasText = validatedAtlasText(ab, f.name);
+    loading.atlas = false;
+    fileStatus('アトラスを選択済み：' + f.name);
+    refreshRigCompatibility();
+  }).catch(function(err){
+    if (version !== loadVersion.atlas) return;
+    loading.atlas = false;
+    loadErrors.atlas = err.message;
+    fileStatus('');
+  });
 });
 document.getElementById('f_png').addEventListener('change', function(e){
+  supersedeCatalogLoad();
+  resetPreview();
   pngMap = {};
   compositeMap = {};
+  loadErrors.png = '';
+  var version = ++loadVersion.png;
   var files = Array.prototype.slice.call(e.target.files);
-  var pending = files.length;
-  files.forEach(function(f){
-    var img = new Image();
-    img.onload = function(){ pngMap[texKey(f.name)] = img; if (--pending === 0) { buildComposite(); msg('選択済みテクスチャ' + files.length + ' 個'); tryInit(); } };
-    img.onerror = function(){ if (--pending === 0) { buildComposite(); msg('選択済みテクスチャ' + files.length + ' 個'); tryInit(); } };
-    img.src = URL.createObjectURL(f);
+  loading.png = files.length > 0;
+  if (!files.length) { fileStatus('テクスチャが未選択です'); return; }
+  Promise.all(files.map(readPng)).then(function(images){
+    if (version !== loadVersion.png) return;
+    loading.png = false;
+    images.forEach(function(entry){ pngMap[entry.name] = entry.image; });
+    buildComposite();
+    fileStatus('テクスチャを選択済み ' + files.length + ' 個');
+    refreshRigCompatibility();
+  }).catch(function(err){
+    if (version !== loadVersion.png) return;
+    loading.png = false;
+    loadErrors.png = err.message;
+    fileStatus('');
   });
 });
 
-// CGSS は RGB のメインテクスチャ + 独立した A8 透過チャンネルの構成で、この 2 枚を合成して本来の RGBA にし、黒い下地や黒フチを取り除きます
-function buildComposite(){
-  var names = Object.keys(pngMap);
-  names.forEach(function(k){
-    var m = /^(.*)_A8\.png$/i.exec(texKey(k));
+// CGSS は RGB メインテクスチャ + 独立した A8 アルファチャンネル。2枚を合成して本物の RGBA にし、黒地・黒縁を除く
+function buildComposite(images = pngMap){
+  var result = Object.create(null);
+  Object.keys(images).forEach(function(k){
+    var m = /^(.*)_A8\.png$/i.exec(k);
     if (!m) return;
-    var rgbName = findTex(m[1] + '.png');
-    if (!rgbName) return;
-    paintComposite(rgbName, k);
+    var rgbName = m[1] + '.png';
+    if (!images[rgbName]) return;
+    var rgb = images[rgbName], a8 = images[k];
+    var c = document.createElement('canvas');
+    c.width = rgb.naturalWidth;
+    c.height = rgb.naturalHeight;
+    var cx = c.getContext('2d');
+    cx.drawImage(rgb, 0, 0, c.width, c.height);
+    cx.globalCompositeOperation = 'destination-in';  // A8 の alpha で RGB を残す
+    cx.drawImage(a8, 0, 0, c.width, c.height);
+    result[rgbName] = c;
   });
-  if (!Object.keys(compositeMap).length && names.length === 2) {
-    var ag = looksGray(pngMap[names[0]]), bg = looksGray(pngMap[names[1]]);
-    if (ag !== bg) paintComposite(ag ? names[1] : names[0], ag ? names[0] : names[1]);
-  }
-}
-function paintComposite(rgbName, a8Name){
-  var rgb = pngMap[rgbName], a8 = pngMap[a8Name];
-  var c = document.createElement('canvas');
-  c.width = rgb.naturalWidth || rgb.width;
-  c.height = rgb.naturalHeight || rgb.height;
-  var cx = c.getContext('2d');
-  cx.drawImage(rgb, 0, 0, c.width, c.height);
-  cx.globalCompositeOperation = 'destination-in';
-  cx.drawImage(a8, 0, 0, c.width, c.height);
-  compositeMap[rgbName] = c;
-  msg('合成済みアルファ：' + rgbName + ' + ' + a8Name);
+  if (images === pngMap) compositeMap = result;
+  return result;
 }
 
-function tryInit(){
+function normalizeCarnivalAttachments(skeleton, atlas, name){
+  var animations = skeleton.animations;
+  var skin = skeleton.skins && skeleton.skins.default;
+  var carnival = animations && animations.action_10_3 && animations.action_10_4 && animations.idle_3 && animations.idle_4;
+  var sweets = /^(SPKCStaff|SPACSkelton)/i.test(name || '');
+  if ((!carnival && !sweets) || !skin || !skin.shadow || !skin.shadow.shadow) return;
+
+  // The unpadded shadow distinguishes 1× card atlases from 2× Carnival atlases.
+  var shadow = atlas.findRegion('shadow');
+  if (!shadow) return;
+  var pixelScale = Math.round(shadow.originalWidth / skin.shadow.shadow.width);
+  if ((pixelScale !== 1 && pixelScale !== 2) ||
+      Math.abs(shadow.originalWidth - skin.shadow.shadow.width * pixelScale) > 1 ||
+      Math.abs(shadow.originalHeight - skin.shadow.shadow.height * pixelScale) > 1) return;
+
+  Object.values(skin).forEach(function(slot){
+    Object.keys(slot).forEach(function(name){
+      var attachment = slot[name];
+      if ((attachment.type && attachment.type !== 'region') ||
+          !(attachment.width > 0 && attachment.height > 0)) return;
+      var region = atlas.findRegion(attachment.path || attachment.name || name);
+      if (!region || region.width <= 1 || region.height <= 1) return;
+
+      // Newer skins add symmetric padding in 100-unit steps to their logical canvas.
+      var paddingStep = 100 * pixelScale;
+      var extraWidth = region.originalWidth - attachment.width * pixelScale;
+      var extraHeight = region.originalHeight - attachment.height * pixelScale;
+      var padding = Math.round(extraWidth / (2 * paddingStep)) * paddingStep;
+      if (!padding || (padding < 0 && !sweets) || Math.abs(extraWidth - 2 * padding) > 1 ||
+          Math.abs(extraHeight - 2 * padding) > 1 ||
+          region.offsetX < padding || region.offsetY < padding ||
+          region.offsetX + region.width > region.originalWidth - padding ||
+          region.offsetY + region.height > region.originalHeight - padding) return;
+
+      // Spine uses width / originalWidth for the packed rectangle and anchors it about
+      // the canvas center. Matching the padded dimensions restores the correct ratio.
+      attachment.width = region.originalWidth / pixelScale;
+      attachment.height = region.originalHeight / pixelScale;
+    });
+  });
+}
+
+function makeAtlas(text, images, composites){
+  return new spine.TextureAtlas(text, function(path){
+    var key = path.split(/[\\\/]/).pop();
+    var image = composites[key] || images[key];
+    if (!image) throw new Error('アトラスが参照するテクスチャ「' + key + '」が選択済みテクスチャにありません。対応する PNG を選択してください。');
+    return new spine.canvas.CanvasTexture(image);
+  });
+}
+
+function rigData(source, atlas){
+  var skeleton = JSON.parse(source.text);
+  normalizeCarnivalAttachments(skeleton, atlas, source.name);
+  return new spine.SkeletonJson(new spine.AtlasAttachmentLoader(atlas)).readSkeletonData(skeleton);
+}
+
+function inspectRigs(atlas){
+  var choices = rigVariants.length ? rigVariants : [{ label: '現在のスケルトン', skeleton: skelList[0] }];
+  return choices.map(function(choice){
+    try { return { label: choice.label, data: rigData(choice.skeleton, atlas) }; }
+    catch (err) { return { label: choice.label, error: err.message }; }
+  });
+}
+
+function showRigResults(results, using){
+  var selector = document.getElementById('rig_variant');
+  results.forEach(function(result, index){
+    if (selector.options[index]) selector.options[index].disabled = !!using && !result.data;
+  });
+  var summary = results.map(function(result){
+    return result.label + (result.data ? ' 使用可能' : ' 読み込めません（' + result.error + '）');
+  }).join('\n');
+  document.getElementById('skin_status').textContent = summary +
+    (using && results.length > 1 ? '\n現在使用中 ' + using : '');
+}
+
+function selectRig(index, data){
+  var previous = skelList[0] && skelList[0].sel ? skelList[0].sel.value : '';
+  if (rigVariants.length){
+    rigIndex = index;
+    document.getElementById('rig_variant').selectedIndex = index;
+    skelList = [{ ...rigVariants[index].skeleton }];
+  }
+  resetPreview();
+  tryInit(previous, [data]);
+}
+
+function refreshRigCompatibility(){
+  if (!rigVariants.length || !atlasText || !Object.keys(pngMap).length ||
+      Object.values(loading).some(Boolean) || Object.values(loadErrors).some(Boolean)){
+    tryInit();
+    return;
+  }
+  try {
+    var results = inspectRigs(makeAtlas(atlasText, pngMap, compositeMap));
+    var index = results[rigIndex].data ? rigIndex : results.findIndex(function(result){ return result.data; });
+    if (index >= 0) selectRig(index, results[index].data);
+    showRigResults(results, index >= 0 ? results[index].label : '');
+    if (index < 0){
+      document.getElementById('skin_swap').open = true;
+      msg('このアトラスの組は読み込めません。アトラスと対応テクスチャを差し替えてください。');
+    }
+  } catch (err) { msg('読み込み失敗：' + err.message); }
+}
+
+document.getElementById('skin_apply').addEventListener('click', async function(){
+  var atlasFile = document.getElementById('skin_atlas').files[0];
+  var textures = Array.from(document.getElementById('skin_png').files);
+  var status = document.getElementById('skin_status');
+  if (skelList.length !== 1 || !atlasFile || !textures.length){
+    status.textContent = '先にモーションを選び、次に対応するアトラスと PNG テクスチャを選択してください。';
+    return;
+  }
+  var button = this;
+  var version = ++skinVersion;
+  button.disabled = true;
+  status.textContent = 'アトラスとスケルトンを検査中…';
+  try {
+    var files = await Promise.all([atlasFile.arrayBuffer(), Promise.all(textures.map(readPng))]);
+    if (version !== skinVersion) return;
+    var text = validatedAtlasText(files[0], atlasFile.name);
+    var images = Object.create(null);
+    files[1].forEach(function(file){ images[file.name] = file.image; });
+    var composites = buildComposite(images);
+    var results = inspectRigs(makeAtlas(text, images, composites));
+    var index = results[rigIndex].data ? rigIndex : results.findIndex(function(result){ return result.data; });
+    if (index < 0){
+      status.textContent = results.map(function(result){ return result.label + ' 読み込めません（' + result.error + '）'; }).join('\n');
+      return;
+    }
+    atlasText = text;
+    pngMap = images;
+    compositeMap = composites;
+    loadErrors.atlas = loadErrors.png = '';
+    selectRig(index, results[index].data);
+    showRigResults(results, results[index].label);
+  } catch (err) {
+    if (version === skinVersion) status.textContent = 'キャラ変更失敗：' + err.message;
+  } finally {
+    if (version === skinVersion) button.disabled = false;
+  }
+});
+
+document.getElementById('rig_variant').addEventListener('change', function(){
+  var index = this.selectedIndex;
+  if (!rigVariants[index]) return;
+  if (!atlasText){
+    rigIndex = index;
+    skelList = [{ ...rigVariants[index].skeleton }];
+    return;
+  }
+  try {
+    var results = inspectRigs(makeAtlas(atlasText, pngMap, compositeMap));
+    if (results[index].data) selectRig(index, results[index].data);
+    else this.selectedIndex = rigIndex;
+    showRigResults(results, results[rigIndex].label);
+  } catch (err) {
+    this.selectedIndex = rigIndex;
+    document.getElementById('skin_status').textContent = err.message;
+  }
+});
+
+function tryInit(preferredAnimation, preparedData){
+  if (loading.skel || loading.atlas || loading.png || loadErrors.skel || loadErrors.atlas || loadErrors.png) return;
   if (!skelList.length || !atlasText || !Object.keys(pngMap).length) return;
   try {
     var canvas = document.getElementById('cv');
     var ctx = canvas.getContext('2d');
     renderer = new spine.canvas.SkeletonRenderer(ctx);
-    renderer.triangleRendering = true; // mesh は三角形レンダリングを有効にする必要があります
-    var loader = function(path){
-      var key = texKey(path);
-      var hit = findTex(key);
-      if (!hit) {
-        var colors = colorTexNames();
-        var composed = colors.filter(function(n){ return compositeMap[n]; });
-        if (composed.length) hit = composed[0];
-        else if (colors.length) {
-          var vivid = colors.filter(function(n){ return !looksGray(pngMap[n]); });
-          hit = (vivid.length ? vivid : colors)[0];
-        } else hit = Object.keys(pngMap)[0];
-      }
-      if (hit && compositeMap[hit]) return new spine.canvas.CanvasTexture(compositeMap[hit]);
-      if (compositeMap[key]) return new spine.canvas.CanvasTexture(compositeMap[key]);
-      var img = hit ? pngMap[hit] : null;
-      if (!img) {
-        throw new Error('atlasが参照しているテクスチャ "' + key + '" が選択済みテクスチャにありません。\n' +
-          '選択したファイル：' + Object.keys(pngMap).join(', ') + '\n' +
-          'SP3S{カードID}_tex.png（または tex.png）と、あれば tex_A8.png を選んでください。');
-      }
-      return new spine.canvas.CanvasTexture(img);
-    };
-    var atlas = new spine.TextureAtlas(atlasText, loader);
-    var att = new spine.AtlasAttachmentLoader(atlas);
-    var j = new spine.SkeletonJson(att);
+    renderer.triangleRendering = true; // mesh アタッチメントは三角形レンダリング必須
+    var atlas = preparedData ? null : makeAtlas(atlasText, pngMap, compositeMap);
 
     canvas.width = viewSide();
     canvas.height = canvas.width;
@@ -413,7 +651,7 @@ function tryInit(){
     offCanvas.height = canvas.height * SS;
     offRenderer = new spine.canvas.SkeletonRenderer(offCanvas.getContext('2d'));
     offRenderer.triangleRendering = true;
-    //優先的に WebGL を使用します（三角形の継ぎ目なし）。失敗した場合は canvas 2D + スーパーサンプリングにフォールバックします。
+    // WebGL を優先（三角形の継ぎ目なし）。失敗したら canvas 2D + スーパーサンプリングへ戻る
     glCanvas = null; glRenderer = null;
     try {
       glCanvas = document.createElement('canvas');
@@ -422,10 +660,10 @@ function tryInit(){
       glRenderer = new CGSSWebGLRenderer(glCanvas, { preserveDrawingBuffer: true });
     } catch (e2) { glRenderer = null; glCanvas = null; }
 
-    skelList.forEach(function(s){
-      var data = j.readSkeletonData(s.text);
+    skelList.forEach(function(s, index){
+      var data = preparedData ? preparedData[index] : rigData(s, atlas);
       s.skeleton = new spine.Skeleton(data);
-      s.skeleton.flipY = true;   // Spine の座標系では y 軸は上向き、canvas では y 軸は下向きであり、公式サンプルでもこの方法で補正しています。
+      s.skeleton.flipY = true;   // Spine 座標は y が上向き、canvas は y が下向き。公式サンプルもこの直し方
       s.state = new spine.AnimationState(new spine.AnimationStateData(data));
       s.data = data;
     });
@@ -441,27 +679,31 @@ function tryInit(){
         o.textContent = a.name; o.value = a.name; sel.appendChild(o);
       });
       s.sel = sel;
+      if (preferredAnimation && s.data.animations.some(function(animation){ return animation.name === preferredAnimation; }))
+        sel.value = preferredAnimation;
+      else if (canSwapSkin(s.name)){
+        var playable = s.data.animations.find(function(animation){ return animation.duration > 0 && animation.name[0] !== '_'; });
+        if (playable) sel.value = playable.name;
+      }
       sel.addEventListener('change', function(){
         if (s.state && sel.value) s.state.setAnimation(0, sel.value, true);
       });
       var chk = document.createElement('input');
       chk.type = 'checkbox'; chk.checked = true;
       s.check = chk;
-      var line = document.createElement('div');
-      line.className = 'anim-line';
-      rows.appendChild(line);
-      line.appendChild(lab); line.appendChild(sel); line.appendChild(chk);
-      if (s.data.animations.length) s.state.setAnimation(0, s.data.animations[0].name, true);
+      rows.appendChild(lab); rows.appendChild(sel); rows.appendChild(chk);
+      rows.appendChild(document.createElement('br'));
+      if (sel.value) s.state.setAnimation(0, sel.value, true);
     });
 
-    //背景あり（カードアニメ）: 各レイヤーの静的 setup バウンディングボックスでフィットさせ、背景は画面いっぱいに敷き詰める（エフェクトの範囲が広いので、エフェクト基準ではスケーリングしない）。
-    //背景なし（キャラ単体）: アニメ全体のバウンディングボックスでフィットさせて、歩いても画面外にはみ出さないようにする。
+    // 背景あり（カードイラストアニメ）：各レイヤーの静的 setup バウンディングボックスで合わせ、背景を画面いっぱいに（エフェクトのアニメ範囲が大きいので、それで拡大縮小しない）
+    // 背景なし（SDキャラ）：アニメ全体のバウンディングボックスで合わせ、歩行で画面外へ飛ばないように
     var hasBg = false;
     skelList.forEach(function(s){ if (/bg/i.test(s.name)) hasBg = true; });
     var offset = new spine.Vector2(), size = new spine.Vector2(), temp = [];
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     skelList.forEach(function(s){
-      var anim = s.data.animations.length ? s.data.animations[0] : null;
+      var anim = findAnim(s);
       if (hasBg){
         s.skeleton.setToSetupPose();
         s.skeleton.updateWorldTransform();
@@ -495,25 +737,27 @@ function tryInit(){
     } else {
       fit.scale = 1; fit.tx = canvas.width / 2; fit.ty = canvas.height / 2;
     }
-    msg('読み込み成功：' + skelList.length + ' 個のボーン（画面に自動フィット）');
+    msg('読み込み成功：' + skelList.length + ' 個のスケルトン（画面に自動フィット）');
+    previewReady = true;
     last = performance.now();
-    requestAnimationFrame(loop);
+    loop(last, true);
   } catch (err) {
+    resetPreview();
     msg('読み込み失敗：' + err.message + '\n' + (err.stack || ''));
   }
 }
 
-function loop(t){
-  requestAnimationFrame(loop);
-  if (!skelList.length || (!playing && !recolor)) return;
+function loop(t, drawStill){
+  frameId = requestAnimationFrame(loop);
+  if (!previewReady || (!playing && !drawStill && !recolor)) return;
   var advance = playing;
   recolor = false;
   var dt = Math.min(0.05, (t - last) / 1000);
   last = t;
+  var bg = bgRgb();
   var sp = parseFloat(document.getElementById('speed').value) || 1;
   var canvas = document.getElementById('cv');
   var ctx = canvas.getContext('2d');
-  var bg = bgRgb();
   if (glRenderer) {
     glRenderer.setTransform(fit.scale, fit.tx, fit.ty);
     glRenderer.clear(bg[0], bg[1], bg[2], 1);
@@ -526,8 +770,6 @@ function loop(t){
       glRenderer.draw(s.skeleton);
     });
     ctx.setTransform(1,0,0,1,0,0);
-    ctx.fillStyle = bgHex();
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(glCanvas, 0, 0, glCanvas.width, glCanvas.height, 0, 0, canvas.width, canvas.height);
     document.getElementById('fps').textContent = ' ' + Math.round(1000 / Math.max(1, dt * 1000 / sp)) + ' fps (WebGL)';
     return;
@@ -563,10 +805,10 @@ document.getElementById('chk_all').addEventListener('change', function(e){
   skelList.forEach(function(s){ if (s.check) s.check.checked = e.target.checked; });
 });
 
-/* ================= WebM 書き出し（VP9 + アルファ） =================
-- MP4（H.264）はアルファを持てないので、透過は WebM にする。
-- キャンバス範囲は bg（背景）ボーンを基準とする。bg がない場合は全レイヤーのバウンディングボックスを使用。
-*/
+/* ================= MP4 エクスポート（WebCodecs H.264 + mp4-muxer） =================
+ * キャンバス範囲は bg（背景）スケルトンを境界とする。bg が無ければ全レイヤーのバウンディングボックスを使う。
+ * 最高仕様：30fps（データ本来のフレームレート）+ 高ビットレート H.264。サイズは背景の実寸（偶数、上限 4096）。
+ */
 function findAnim(s){
   var name = s.sel && s.sel.value ? s.sel.value : (s.data.animations[0] ? s.data.animations[0].name : null);
   if (!name) return null;
@@ -588,6 +830,7 @@ function exportBounds(){
   var bg = null;
   skelList.forEach(function(s){ if (/bg/i.test(s.name)) bg = s; });
   var targets = bg ? [bg] : skelList;
+  // 画面範囲 = 背景の静的サイズ（setup pose バウンディングボックス）。背景が無ければ（SDキャラ）キャラ自身のサイズ
   var offset = new spine.Vector2(), size = new spine.Vector2(), temp = [];
   var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   targets.forEach(function(s){
@@ -614,61 +857,60 @@ function exportMp4Name(){
   return m2 ? m2[1] : 'export';
 }
 
-function exportMP4(){
-  if (!skelList.length){ msg('先にボーンを読み込んでください'); return; }
-  if (!window.VideoEncoder || !window.VideoFrame){ msg('現在のブラウザは WebCodecs に対応していないため、MP4 を書き出せません（Chrome または Edge を使ってください）'); return; }
-  if (typeof Mp4Muxer === 'undefined'){ msg('mp4-muxer.min.js がありません。preview.html と同じフォルダに置いてください'); return; }
+async function exportMP4(){
+  if (!previewReady){ msg('先にスケルトン、アトラス、テクスチャを正常に読み込んでください'); return; }
+  if (!window.VideoEncoder || !window.VideoFrame){ msg('現在のブラウザは WebCodecs 非対応で、MP4 をエクスポートできません（新しい Chrome/Edge を使ってください）'); return; }
+  if (typeof Mp4Muxer === 'undefined'){ msg('mp4-muxer.min.js がありません'); return; }
+  var btn = document.getElementById('btn_export');
+  if (btn.disabled) return;
   var b = exportBounds();
-  var scale = resScale();
-  var w = Math.round((b.maxX - b.minX) * scale), h = Math.round((b.maxY - b.minY) * scale);
+  var sourceSkeletons = skelList, sourceName = exportMp4Name();
+  // H.264(yuv420) は幅・高さが偶数必須：まず背景サイズで四捨五入し、次に偶数へ切り上げ（背景の実寸にできるだけ近づける）
+  var w = Math.round((b.maxX - b.minX) * resScale()), h = Math.round((b.maxY - b.minY) * resScale());
   var maxDim = 4096;
   var sc = Math.min(1, maxDim / Math.max(w, h));
   w = Math.max(2, Math.floor(w * sc)); h = Math.max(2, Math.floor(h * sc));
   if (w % 2) w++; if (h % 2) h++;
-  var btn = document.getElementById('btn_export');
   var st = document.getElementById('export_status');
   btn.disabled = true;
   st.textContent = '準備中（' + w + 'x' + h + '，' + b.duration.toFixed(1) + 's @ ' + b.fps + 'fps、背景 ' + bgHex() + '）...';
 
   var canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
-  var ctx = canvas.getContext('2d', { alpha: true });
-  expGL = null; expGLCanvas = null;
+  var ctx = canvas.getContext('2d');
+  // WebGL エクスポートを優先（継ぎ目なし）。失敗したら canvas 2D スーパーサンプリングへ戻る
+  var expGL = null, expGLCanvas = null;
   try {
     expGLCanvas = document.createElement('canvas');
     expGLCanvas.width = w; expGLCanvas.height = h;
     expGL = new CGSSWebGLRenderer(expGLCanvas, { preserveDrawingBuffer: true });
   } catch (e3) { expGL = null; expGLCanvas = null; }
-  var EF = Math.min(2, maxDim / Math.max(w, h));
+  var EF = Math.min(2, maxDim / Math.max(w, h));   // エクスポートでもスーパーサンプリング（オフスクリーンは 4096 以下）
   var expOff = document.createElement('canvas');
   expOff.width = Math.max(2, Math.round(w * EF));
   expOff.height = Math.max(2, Math.round(h * EF));
-  var ectx = expOff.getContext('2d', { alpha: true });
+  var ectx = expOff.getContext('2d');
   var expRenderer = new spine.canvas.SkeletonRenderer(ectx);
   expRenderer.triangleRendering = true;
 
-  var bitrate = Math.min(100000000, Math.round(w * h * b.fps * 0.7));
   var muxer = new Mp4Muxer.Muxer({
     target: new Mp4Muxer.ArrayBufferTarget(),
     video: { codec: 'avc', width: w, height: h, frameRate: b.fps },
     fastStart: 'in-memory'
   });
-  var encoder = new VideoEncoder({
-    output: function(chunk, meta){ muxer.addVideoChunk(chunk, meta); },
-    error: function(e){ console.error(e); st.textContent = 'エンコードエラー：' + e.message; btn.disabled = false; }
-  });
+  var bitrate = Math.min(100000000, Math.round(w * h * b.fps * 0.7));
+  var encoder, encodeError, muxedFrames = 0, hasDecoderConfig = false;
 
-  var scale = Math.min(w / (b.maxX - b.minX), h / (b.maxY - b.minY));
-  var tx = -b.minX * scale + (w - (b.maxX - b.minX) * scale) / 2;
-  var ty = -b.minY * scale + (h - (b.maxY - b.minY) * scale) / 2;
+  var s = Math.min(w / (b.maxX - b.minX), h / (b.maxY - b.minY));
+  var tx = -b.minX * s + (w - (b.maxX - b.minX) * s) / 2;
+  var ty = -b.minY * s + (h - (b.maxY - b.minY) * s) / 2;
 
   function drawFrame(t){
     var bg = bgRgb();
-    var hex = bgHex();
     if (expGL) {
-      expGL.setTransform(scale, tx, ty);
+      expGL.setTransform(s, tx, ty);
       expGL.clear(bg[0], bg[1], bg[2], 1);
-      skelList.forEach(function(sk){
+      sourceSkeletons.forEach(function(sk){
         if (sk.check && !sk.check.checked) return;
         var an = findAnim(sk);
         if (!an) return;
@@ -680,16 +922,14 @@ function exportMP4(){
         expGL.draw(sk.skeleton);
       });
       ctx.setTransform(1,0,0,1,0,0);
-      ctx.fillStyle = hex;
-      ctx.fillRect(0, 0, w, h);
       ctx.drawImage(expGLCanvas, 0, 0, w, h);
       return;
     }
     ectx.setTransform(1,0,0,1,0,0);
-    ectx.fillStyle = hex;
-    ectx.fillRect(0, 0, expOff.width, expOff.height);
-    ectx.setTransform(scale*EF,0,0,scale*EF,tx*EF,ty*EF);
-    skelList.forEach(function(sk){
+    ectx.fillStyle = bgHex();
+    ectx.fillRect(0,0,expOff.width,expOff.height);
+    ectx.setTransform(s*EF,0,0,s*EF,tx*EF,ty*EF);
+    sourceSkeletons.forEach(function(sk){
       if (sk.check && !sk.check.checked) return;
       var an = findAnim(sk);
       if (!an) return;
@@ -708,61 +948,77 @@ function exportMP4(){
   }
 
   var total = Math.ceil(b.duration * b.fps);
-  var frame = 0;
-  function step(){
-    if (frame >= total){ finish(); return; }
-    drawFrame(frame / b.fps);
-    var vf = new VideoFrame(canvas, { timestamp: Math.round(frame * 1e6 / b.fps) });
-    encoder.encode(vf, { keyFrame: frame % (b.fps * 2) === 0 });
-    vf.close();
-    frame++;
-    if (frame % 12 === 0 || frame === total){
-      st.textContent = 'エンコード中' + frame + '/' + total + 'フレーム';
-      setTimeout(step, 0);
-    } else {
-      step();
-    }
-  }
-  function start(){ st.textContent = '書き出し中（' + w + 'x' + h + '、背景 ' + bgHex() + '）...'; setTimeout(step, 30); }
+  const timestamp = i => Math.round(i * 1e6 / b.fps);
+  const yieldToPage = () => new Promise(resolve => setTimeout(resolve, 0));
 
-  async function finish(){
-    try {
-      await encoder.flush();
-      muxer.finalize();
-      var blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
-      var name = 'CGSS_' + exportMp4Name() + '_' + w + 'x' + h + '_' + b.fps + 'fps.mp4';
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-      st.textContent = '書き出し完了' + name;
-      msg('書き出し完了：' + name + '（' + w + 'x' + h + '、' + b.fps + 'fps、背景 ' + bgHex() + '）');
-    } catch(e){
-      console.error(e);
-      st.textContent = '書き出し失敗：' + e.message;
+  try {
+    var config;
+    for (const codec of ['avc1.4d002a', 'avc1.42001f']) {
+      const candidate = { codec, width: w, height: h, bitrate, framerate: b.fps, avc: { format: 'avc' } };
+      const support = await VideoEncoder.isConfigSupported(candidate);
+      if (support.supported) { config = candidate; break; }
     }
+    if (!config) throw new Error('ブラウザが現在のサイズの H.264 エンコードに対応していません');
+    encoder = new VideoEncoder({
+      output(chunk, meta){
+        if (encodeError) return;
+        try {
+          if (chunk.duration > 0) muxer.addVideoChunk(chunk, meta);
+          else {
+            // Some encoders omit duration even when the input frame provides it.
+            const frame = Math.round(chunk.timestamp * b.fps / 1e6);
+            const bytes = new Uint8Array(chunk.byteLength);
+            chunk.copyTo(bytes);
+            muxer.addVideoChunkRaw(bytes, chunk.type, chunk.timestamp, timestamp(frame + 1) - timestamp(frame), meta);
+          }
+          hasDecoderConfig ||= !!meta?.decoderConfig?.description?.byteLength;
+          muxedFrames++;
+        } catch (error) { encodeError = error; }
+      },
+      error(error){ encodeError = error; }
+    });
+    encoder.configure(config);
+
+    for (let i = 0; i < total; i++){
+      while (!encodeError && encoder.encodeQueueSize >= 8) await yieldToPage();
+      if (encodeError) throw encodeError;
+      drawFrame(i / b.fps);
+      const time = timestamp(i);
+      const frame = new VideoFrame(canvas, { timestamp: time, duration: timestamp(i + 1) - time });
+      try { encoder.encode(frame, { keyFrame: i % (b.fps * 2) === 0 }); }
+      finally { frame.close(); }
+      if ((i + 1) % 12 === 0 || i + 1 === total){
+        st.textContent = 'エンコード中 ' + (i + 1) + '/' + total + ' フレーム';
+        await yieldToPage();
+      }
+    }
+    await encoder.flush();
+    if (encodeError) throw encodeError;
+    if (muxedFrames !== total) throw new Error('動画フレームが不完全です（' + muxedFrames + '/' + total + '）');
+    if (!hasDecoderConfig) throw new Error('エンコーダーが H.264 デコード設定を提供しませんでした');
+    muxer.finalize();
+    var blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
+    var name = 'CGSS_' + sourceName + '_' + w + 'x' + h + '_' + b.fps + 'fps.mp4';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    st.textContent = 'エクスポート済み ' + name;
+    if (sourceSkeletons === skelList)
+      msg('エクスポート完了：' + name + '（' + w + 'x' + h + '，' + b.fps + 'fps、背景 ' + bgHex() + '，最高ビットレート）');
+  } catch(e){
+    console.error(e);
+    st.textContent = 'エクスポート失敗：' + e.message;
+  } finally {
+    if (encoder && encoder.state !== 'closed') encoder.close();
+    if (expGL) expGL.gl.getExtension('WEBGL_lose_context')?.loseContext();
     btn.disabled = false;
   }
-
-  (function configure(){
-    var tried = 0;
-    function next(){
-      tried++;
-      if (tried > 2){ st.textContent = 'ブラウザが H.264 エンコードに対応していません'; btn.disabled = false; return; }
-      var codec = tried === 1 ? 'avc1.4d002a' : 'avc1.42001f';
-      VideoEncoder.isConfigSupported({ codec: codec, width: w, height: h, bitrate: bitrate, framerate: b.fps, avc: { format: 'avc' } })
-        .then(function(info){
-          if (info.supported){
-            encoder.configure({ codec: codec, width: w, height: h, bitrate: bitrate, framerate: b.fps, avc: { format: 'avc' } });
-            start();
-          } else next();
-        }).catch(next);
-    }
-    next();
-  })();
 }
+
+document.getElementById('btn_export').onclick = exportMP4;
 
 document.getElementById('bg_color').addEventListener('input', function(){
   applyBgStyle();
@@ -785,8 +1041,6 @@ document.getElementById('res_scale').addEventListener('change', function(){
 });
 applyBgStyle();
 
-document.getElementById('btn_export').onclick = exportMP4;
-
 (function(){
   var stage = document.getElementById('stage');
   var cv = document.getElementById('cv');
@@ -807,5 +1061,8 @@ document.getElementById('btn_export').onclick = exportMP4;
   document.addEventListener('webkitfullscreenchange', onFs);
 })();
 </script>
+<script src="library.js"></script>
+<script src="gifenc.js"></script>
+<script src="gif-export.js"></script>
 </body>
 </html>

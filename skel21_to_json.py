@@ -299,14 +299,14 @@ class Parser21:
         if n > 0:
             frames = []
             for i in range(n):
-                # 2.1: offsetCount + offsets が先、time が最後（3.6 は逆）
+                # 2.1: offsetCount + offsets 在前，time 在最后（3.6 相反）
                 oc = r.read_varint()
                 offsets = []
                 for _ in range(oc):
                     si = r.read_varint()
                     so = r.read_varint()
                     if so >= 0x80000000:
-                        so -= 0x100000000      # drawOrder の offset は符号付き int32
+                        so -= 0x100000000      # drawOrder offset 是有符号 int32
                     offsets.append({"slot": self.slots[si]["name"], "offset": so})
                 t = r.read_float()
                 frames.append({"time": f(t), "offsets": offsets})

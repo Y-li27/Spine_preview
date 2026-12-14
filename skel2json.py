@@ -505,7 +505,7 @@ class Parser:
                     si = r.read_varint()
                     so = r.read_varint()
                     if so >= 0x80000000:
-                        so -= 0x100000000      # drawOrder の offset は符号付き int32
+                        so -= 0x100000000      # drawOrder offset 是有符号 int32
                     offsets.append({"slot": self.slots[si]["name"], "offset": so})
                 frames.append({"time": f(t), "offsets": offsets})
             timelines.append({"kind": "drawOrder", "frames": frames})
